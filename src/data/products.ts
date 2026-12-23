@@ -23,9 +23,9 @@ export const IMAGES = {
     'https://res.cloudinary.com/diptsoc4h/image/upload/v1790024685/ChatGPT_Image_21_sept._2026_22_04_20_kes1jp.webp',
   wideLifestyleBanner: wideLifestyleBannerImg,
   studioDesktopBanner:
-    'https://res.cloudinary.com/diptsoc4h/image/upload/v1790093281/ChatGPT_Image_22_sept._2026_17_07_06_ydc4u8.webp',
+    'https://res.cloudinary.com/diptsoc4h/image/upload/v1798051598/Bandeaux_alo_et_visi%C3%A8re_lumi%C3%A8re_dor%C3%A9e_p6x3nq.webp',
   studioMobileBanner:
-    'https://res.cloudinary.com/diptsoc4h/image/upload/v1790093196/ChatGPT_Image_22_sept._2026_17_05_06_qtmu3s.webp',
+    'https://res.cloudinary.com/diptsoc4h/image/upload/v1798051598/Pack_padel_complet___sac_visi%C3%A8re_et_bandeaux_a0dq0n.webp',
   wideMovementBanner:
     'https://res.cloudinary.com/diptsoc4h/image/upload/v1789816142/ChatGPT_Image_19_sept._2026_12_08_46_mvaybv.webp',
   mobileMovementBanner:
@@ -157,6 +157,18 @@ export const PRODUCTS: Product[] = [
         code: '#DACFB9',
         image:
           'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/lzwshgcbf1e7ntlzynue_ghlm7z.webp',
+      },
+      {
+        name: 'Bordeaux',
+        code: '#7A283B',
+        image:
+          'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050459/Bandeau_bordeaux_sur_gazon_de_padel_fqxqut.webp',
+      },
+      {
+        name: 'Bleu Roi',
+        code: '#1E40AF',
+        image:
+          'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050483/Bandeau_bleu_royal_sur_tapis_de_padel_pnifhg.webp',
       },
     ],
     description:
@@ -443,8 +455,8 @@ export const PRODUCTS: Product[] = [
     materials: '85% Coton biologique peigné, 15% Polyester recyclé.',
     dimensions: 'Coupe Oversize — disponible en tailles S, M et XL (voir le guide des tailles sous le formulaire).',
     care: 'Lavage en machine à 30°C sur l’envers. Séchage à plat recommandé.',
-    inStock: true,
-    stockCount: 15,
+    inStock: false,
+    stockCount: 0,
     offers: [
       {
         id: 'x1',
