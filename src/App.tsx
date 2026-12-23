@@ -83,6 +83,14 @@ const normalizeSlug = (raw: string): string => {
   ) {
     return 'oryven-hoodie-oversize';
   }
+  if (
+    clean === 'pack-tote-bandeaux' ||
+    clean === 'pack-tote-bandeaux-oryven' ||
+    clean === 'pack-trio' ||
+    clean === 'pack-trio-oryven'
+  ) {
+    return 'pack-tote-bandeaux-oryven';
+  }
   return clean;
 };
 

@@ -100,6 +100,7 @@ export const EssentialsSection: React.FC<EssentialsSectionProps> = ({
                 'oryven-visor',
                 'oryven-hoodie-oversize',
                 'oryven-non-slip-grip-socks',
+                'pack-tote-bandeaux-oryven',
               ];
               const idxA = order.indexOf(a.id);
               const idxB = order.indexOf(b.id);

@@ -251,6 +251,49 @@ interface PackItemVariantConfig {
   defaultVariant: string;
 }
 
+const HEADBAND_VARIANTS: PackItemVariant[] = [
+  {
+    name: 'Noir',
+    code: '#171717',
+    image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/bbyapbwquohxaokxpysv_jmqzsa.webp',
+  },
+  {
+    name: 'Lavande',
+    code: '#C8C2E6',
+    image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/etndrdmao8yzwvzbwcch_dda6mr.webp',
+  },
+  {
+    name: 'Bleu',
+    code: '#97C4E8',
+    image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/jwmbcpxtiqanr9uiklxa_ssrh4p.webp',
+  },
+  {
+    name: 'Corail',
+    code: '#F26D5B',
+    image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/cdbz8bgrcxdvje6kyeay_gyeifc.webp',
+  },
+  {
+    name: 'Vert',
+    code: '#2E543D',
+    image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/auitayygzmelcd9fdjbl_emckuz.webp',
+  },
+  {
+    name: 'Beige',
+    code: '#DACFB9',
+    image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/lzwshgcbf1e7ntlzynue_ghlm7z.webp',
+  },
+  {
+    name: 'Bordeaux',
+    code: '#7A283B',
+    image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050459/Bandeau_bordeaux_sur_gazon_de_padel_fqxqut.webp',
+  },
+  {
+    name: 'Bleu Roi',
+    code: '#1E40AF',
+    image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050483/Bandeau_bleu_royal_sur_tapis_de_padel_pnifhg.webp',
+  },
+];
+
 const PACK_COMPLET_ITEMS: PackItemVariantConfig[] = [
   {
     id: 'tote',
@@ -310,77 +353,47 @@ const PACK_COMPLET_ITEMS: PackItemVariantConfig[] = [
     id: 'headband1',
     name: '1er Bandeau Yoga Headband',
     defaultImage: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/bbyapbwquohxaokxpysv_jmqzsa.webp',
-    variants: [
-      {
-        name: 'Noir',
-        code: '#171717',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/bbyapbwquohxaokxpysv_jmqzsa.webp',
-      },
-      {
-        name: 'Lavande',
-        code: '#C8C2E6',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/etndrdmao8yzwvzbwcch_dda6mr.webp',
-      },
-      {
-        name: 'Bleu',
-        code: '#97C4E8',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/jwmbcpxtiqanr9uiklxa_ssrh4p.webp',
-      },
-      {
-        name: 'Corail',
-        code: '#F26D5B',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/cdbz8bgrcxdvje6kyeay_gyeifc.webp',
-      },
-      {
-        name: 'Vert',
-        code: '#2E543D',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/auitayygzmelcd9fdjbl_emckuz.webp',
-      },
-      {
-        name: 'Beige',
-        code: '#DACFB9',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/lzwshgcbf1e7ntlzynue_ghlm7z.webp',
-      },
-    ],
+    variants: HEADBAND_VARIANTS,
     defaultVariant: 'Noir',
   },
   {
     id: 'headband2',
     name: '2ème Bandeau Yoga Headband',
     defaultImage: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/jwmbcpxtiqanr9uiklxa_ssrh4p.webp',
+    variants: HEADBAND_VARIANTS,
+    defaultVariant: 'Bleu',
+  },
+];
+
+const PACK_TOTE_BANDEAUX_ITEMS: PackItemVariantConfig[] = [
+  {
+    id: 'tote',
+    name: '1x Sac Tote Bag Camouflage 28L',
+    defaultImage:
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1794743656/Tote_bag_Oryven_%C3%A0_motif_camouflage_pos%C3%A9_sur_un_parquet_%C3%A0_c%C3%B4t%C3%A9_de_mocassins_z1x97d.webp',
     variants: [
       {
-        name: 'Bleu',
-        code: '#97C4E8',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/jwmbcpxtiqanr9uiklxa_ssrh4p.webp',
-      },
-      {
-        name: 'Lavande',
-        code: '#C8C2E6',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/etndrdmao8yzwvzbwcch_dda6mr.webp',
-      },
-      {
-        name: 'Noir',
-        code: '#171717',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/bbyapbwquohxaokxpysv_jmqzsa.webp',
-      },
-      {
-        name: 'Corail',
-        code: '#F26D5B',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/cdbz8bgrcxdvje6kyeay_gyeifc.webp',
-      },
-      {
-        name: 'Vert',
-        code: '#2E543D',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/auitayygzmelcd9fdjbl_emckuz.webp',
-      },
-      {
-        name: 'Beige',
-        code: '#DACFB9',
-        image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/lzwshgcbf1e7ntlzynue_ghlm7z.webp',
+        name: 'Camouflage Signature',
+        code: '#5C5B47',
+        image:
+          'https://res.cloudinary.com/diptsoc4h/image/upload/v1794743656/Tote_bag_Oryven_%C3%A0_motif_camouflage_pos%C3%A9_sur_un_parquet_%C3%A0_c%C3%B4t%C3%A9_de_mocassins_z1x97d.webp',
       },
     ],
-    defaultVariant: 'Bleu',
+    defaultVariant: 'Camouflage Signature',
+  },
+  {
+    id: 'headband1',
+    name: '1er Bandeau Yoga Headband',
+    defaultImage: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050459/Bandeau_bordeaux_sur_gazon_de_padel_fqxqut.webp',
+    variants: HEADBAND_VARIANTS,
+    defaultVariant: 'Bordeaux',
+  },
+  {
+    id: 'headband2',
+    name: '2ème Bandeau Yoga Headband',
+    defaultImage: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050483/Bandeau_bleu_royal_sur_tapis_de_padel_pnifhg.webp',
+    variants: HEADBAND_VARIANTS,
+    defaultVariant: 'Bleu Roi',
   },
 ];
 
@@ -406,6 +419,10 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   onOpenGoogleSheets,
 }) => {
   const isPackComplet = product.id === 'pack-complet-oryven' || product.slug === 'pack-complet-oryven';
+  const isPackToteBandeaux =
+    product.id === 'pack-tote-bandeaux-oryven' || product.slug === 'pack-tote-bandeaux-oryven';
+  const isCustomPack = isPackComplet || isPackToteBandeaux;
+  const activePackItems = isPackToteBandeaux ? PACK_TOTE_BANDEAUX_ITEMS : PACK_COMPLET_ITEMS;
 
   // Gallery state
   const [activeImage, setActiveImage] = useState(product.gallery[0] || product.image);
@@ -414,23 +431,38 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   const hasVariants = Boolean(product.colors && product.colors.length > 1);
   const hasSizes = Boolean(product.sizes && product.sizes.length > 0);
 
-  // Pack item variant custom selections (for pack-complet-oryven: 1 sac, 1 visière, 2 bandeaux)
+  // Pack item variant custom selections (supports both pack-complet-oryven and pack-tote-bandeaux-oryven)
   const [packCustomSelections, setPackCustomSelections] = useState<{
     [packIndex: number]: { [itemId: string]: string };
-  }>({
-    0: {
-      tote: 'Toile Écru Naturelle',
-      visor: 'Noir',
-      headband1: 'Lavande',
-      headband2: 'Bleu',
-    },
-    1: {
-      tote: 'Toile Écru Naturelle',
-      visor: 'Rose',
-      headband1: 'Noir',
-      headband2: 'Corail',
-    },
-  });
+  }>(
+    isPackToteBandeaux
+      ? {
+          0: {
+            tote: 'Camouflage Signature',
+            headband1: 'Bordeaux',
+            headband2: 'Bleu Roi',
+          },
+          1: {
+            tote: 'Camouflage Signature',
+            headband1: 'Noir',
+            headband2: 'Beige',
+          },
+        }
+      : {
+          0: {
+            tote: 'Toile Écru Naturelle',
+            visor: 'Noir',
+            headband1: 'Lavande',
+            headband2: 'Bleu',
+          },
+          1: {
+            tote: 'Toile Écru Naturelle',
+            visor: 'Rose',
+            headband1: 'Noir',
+            headband2: 'Corail',
+          },
+        }
+  );
   const [activePackIndex, setActivePackIndex] = useState(0);
 
   const handlePackItemSelect = (packIndex: number, itemId: string, variantName: string) => {
@@ -443,7 +475,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     }));
 
     // Update active gallery image with the selected variant's photo for extra visibility
-    const itemConfig = PACK_COMPLET_ITEMS.find((it) => it.id === itemId);
+    const itemConfig = activePackItems.find((it) => it.id === itemId);
     const variantObj = itemConfig?.variants.find((v) => v.name === variantName);
     if (variantObj?.image) {
       setActiveImage(variantObj.image);
@@ -456,12 +488,20 @@ export const ProductPage: React.FC<ProductPageProps> = ({
     for (let i = 0; i < qty; i++) {
       const p = packCustomSelections[i] || packCustomSelections[0];
       const prefix = qty > 1 ? `[Coffret ${i + 1}] ` : '';
-      list.push(
-        `${prefix}Sac : Toile Écru Naturelle`,
-        `${prefix}Visière : ${p?.visor || 'Noir'}`,
-        `${prefix}1er Bandeau : ${p?.headband1 || 'Lavande'}`,
-        `${prefix}2ème Bandeau : ${p?.headband2 || 'Bleu'}`
-      );
+      if (isPackToteBandeaux) {
+        list.push(
+          `${prefix}Sac : ${p?.tote || 'Camouflage Signature'}`,
+          `${prefix}1er Bandeau : ${p?.headband1 || 'Bordeaux'}`,
+          `${prefix}2ème Bandeau : ${p?.headband2 || 'Bleu Roi'}`
+        );
+      } else {
+        list.push(
+          `${prefix}Sac : Toile Écru Naturelle`,
+          `${prefix}Visière : ${p?.visor || 'Noir'}`,
+          `${prefix}1er Bandeau : ${p?.headband1 || 'Lavande'}`,
+          `${prefix}2ème Bandeau : ${p?.headband2 || 'Bleu'}`
+        );
+      }
     }
     return list;
   };
@@ -485,6 +525,35 @@ export const ProductPage: React.FC<ProductPageProps> = ({
       1: product.sizes?.[1] || defaultSizeName,
       2: product.sizes?.[2] || defaultSizeName,
     });
+    if (product.id === 'pack-tote-bandeaux-oryven' || product.slug === 'pack-tote-bandeaux-oryven') {
+      setPackCustomSelections({
+        0: {
+          tote: 'Camouflage Signature',
+          headband1: 'Bordeaux',
+          headband2: 'Bleu Roi',
+        },
+        1: {
+          tote: 'Camouflage Signature',
+          headband1: 'Noir',
+          headband2: 'Beige',
+        },
+      });
+    } else if (product.id === 'pack-complet-oryven' || product.slug === 'pack-complet-oryven') {
+      setPackCustomSelections({
+        0: {
+          tote: 'Toile Écru Naturelle',
+          visor: 'Noir',
+          headband1: 'Lavande',
+          headband2: 'Bleu',
+        },
+        1: {
+          tote: 'Toile Écru Naturelle',
+          visor: 'Rose',
+          headband1: 'Noir',
+          headband2: 'Corail',
+        },
+      });
+    }
     setActivePackIndex(0);
     trackViewContent(product);
   }, [product.id, product.image]);
@@ -577,7 +646,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
     setIsSubmitting(true);
 
-    const chosenVariants = isPackComplet
+    const chosenVariants = isCustomPack
       ? getPackCompletColorsList()
       : hasVariants && product.colors && product.colors.length > 0
         ? currentOffer.quantity === 1
@@ -648,7 +717,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
   // Direct WhatsApp Order
   const handleWhatsAppOrder = () => {
     const targetCity = city.trim() || 'Maroc';
-    const colorsText = isPackComplet
+    const colorsText = isCustomPack
       ? getPackCompletColorsList().join('\n  • ')
       : hasVariants && product.colors && product.colors.length > 0
         ? currentOffer.quantity === 1
@@ -659,7 +728,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         : '';
 
     const colorLine = colorsText
-      ? isPackComplet
+      ? isCustomPack
         ? `🎨 Variantes du Pack :\n  • ${colorsText}\n`
         : `🎨 Couleur(s) : ${colorsText}\n`
       : '';
@@ -948,7 +1017,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       1
                     </span>
                     {product.offers.length > 1
-                      ? (isPackComplet
+                      ? (isCustomPack
                           ? 'Choisissez votre offre :'
                           : hasVariants
                             ? 'Choisissez votre offre & couleurs :'
@@ -1032,7 +1101,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         </div>
 
                         {/* Integrated Variant Choice when selected (side-by-side color swatches & names) */}
-                        {isSelected && !isPackComplet && hasVariants && product.colors && product.colors.length > 1 && (
+                        {isSelected && !isCustomPack && hasVariants && product.colors && product.colors.length > 1 && (
                           <div
                             className="mt-3 pt-2.5 border-t border-orange-200/60 space-y-2 animate-fadeIn"
                             onClick={(e) => e.stopPropagation()}
@@ -1193,7 +1262,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                         )}
 
                         {/* Integrated Size Choice when selected (e.g. S / M / XL) */}
-                        {isSelected && !isPackComplet && hasSizes && product.sizes && product.sizes.length > 0 && (
+                        {isSelected && !isCustomPack && hasSizes && product.sizes && product.sizes.length > 0 && (
                           <div
                             className="mt-3 pt-2.5 border-t border-orange-200/60 space-y-2.5 animate-fadeIn"
                             onClick={(e) => e.stopPropagation()}
@@ -1326,7 +1395,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
               </div>
 
               {/* SYSTEM TO COMPLETE THE PACK COMPLET BY CHOOSING PRODUCT VARIANTS (SIMPLE & EASY) */}
-              {isPackComplet && (
+              {isCustomPack && (
                 <div className="bg-[#FAF7F2] rounded-xl p-3 sm:p-3.5 border border-orange-200/90 shadow-2xs space-y-2.5 animate-fadeIn">
                   <div className="flex items-center justify-between border-b border-orange-100 pb-2">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-800 flex items-center">
@@ -1336,7 +1405,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                       Complétez votre pack :
                     </span>
                     <span className="text-[10px] text-orange-700 font-bold bg-orange-100/80 px-2 py-0.5 rounded-full border border-orange-200">
-                      1 Sac + 1 Visière + 2 Bandeaux inclus
+                      {isPackToteBandeaux ? '1 Sac + 2 Bandeaux inclus' : '1 Sac + 1 Visière + 2 Bandeaux inclus'}
                     </span>
                   </div>
 
@@ -1362,7 +1431,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
 
                   {/* 4 items with enlarged preview image of selected color and elegant dropdown menus */}
                   <div className="space-y-3">
-                    {PACK_COMPLET_ITEMS.map((item) => {
+                    {activePackItems.map((item) => {
                       const currentPackSel = packCustomSelections[activePackIndex] || packCustomSelections[0];
                       const selectedVariant = currentPackSel?.[item.id] || item.defaultVariant;
                       const selectedVariantObj = item.variants.find((v) => v.name === selectedVariant);
@@ -1450,7 +1519,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                               ) : (
                                 <div className="text-[11px] sm:text-xs text-emerald-800 font-medium flex items-center gap-1.5 pt-0.5 bg-emerald-50/80 border border-emerald-200/80 rounded-lg sm:rounded-xl px-2.5 py-2">
                                   <CheckCircle size={14} className="shrink-0 text-emerald-600" />
-                                  <span>Coloris unique : Toile Écru Naturelle Signature (Inclus)</span>
+                                  <span>Coloris unique : {item.defaultVariant} (Inclus)</span>
                                 </div>
                               )}
                             </div>
@@ -1467,7 +1536,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-700 flex items-center">
                     <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[9px] font-black mr-1.5 shadow-xs">
-                      {isPackComplet ? 3 : 2}
+                      {isCustomPack ? 3 : 2}
                     </span>
                     Vos coordonnées de livraison :
                   </span>
@@ -1655,7 +1724,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
             )}
 
             {/* ================= 4 IMAGES & DESCRIPTIONS SECTION (UNDER ORDER FORM) ================= */}
-            {!isPackComplet && (
+            {!isCustomPack && (
               <section
                 id="product-highlights-gallery"
                 aria-label="Détails et points forts en images"

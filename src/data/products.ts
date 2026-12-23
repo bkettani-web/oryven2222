@@ -527,6 +527,53 @@ export const PRODUCTS: Product[] = [
       },
     ],
   },
+  {
+    id: 'pack-tote-bandeaux-oryven',
+    slug: 'pack-tote-bandeaux-oryven',
+    name: 'Pack Trio Oryven (1 Tote Bag + 2 Bandeaux)',
+    subtitle: 'Le coffret essentiel : 1 Sac Tote Bag Camouflage 28L et 2 Bandeaux Yoga Headband au choix.',
+    price: 549,
+    originalPrice: 727,
+    rating: 4.9,
+    reviewCount: 54,
+    badge: 'Pack Trio -24%',
+    image:
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798052368/Tote_camouflage_et_deux_bandeaux_uhgear.png',
+    gallery: [
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798052368/Tote_camouflage_et_deux_bandeaux_uhgear.png',
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1794743656/Tote_bag_Oryven_%C3%A0_motif_camouflage_pos%C3%A9_sur_un_parquet_%C3%A0_c%C3%B4t%C3%A9_de_mocassins_z1x97d.webp',
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050459/Bandeau_bordeaux_sur_gazon_de_padel_fqxqut.webp',
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050483/Bandeau_bleu_royal_sur_tapis_de_padel_pnifhg.webp',
+    ],
+    colors: [],
+    description:
+      'Le Pack Trio Oryven associe nos indispensables de la saison : 1 grand Sac Tote Bag 28L au motif camouflage signature en toile de coton biologique épaisse, accompagné de 2 Bandeaux absorbants ultra-doux Oryven Yoga Headband aux coloris de votre choix. Profitez d’une remise exclusive sur l’ensemble.',
+    features: [
+      '1x Oryven Tote Bag Camouflage (toile bio 480 g/m² ultra-résistante avec rangements dédiés)',
+      '2x Oryven Yoga Headbands (maintien élastique seconde peau et séchage QuickDry au choix)',
+      'Livraison express prioritaire 24h offerte partout au Maroc',
+      'Paiement en espèces à la livraison avec vérification du colis avant paiement',
+    ],
+    materials: 'Coton biologique épais déperlant & microfibre technique Oryven Soft.',
+    dimensions: '1 Sac Tote 28L (48 × 36 × 16 cm) + 2 Bandeaux élastiques (taille unique universelle).',
+    care: 'Lavage délicat à 30°C pour les bandeaux, nettoyage en surface avec un chiffon humide pour le sac.',
+    inStock: true,
+    stockCount: 10,
+    offers: [
+      {
+        id: 'x1',
+        title: 'Pack Trio (1 Tote Bag + 2 Bandeaux)',
+        quantity: 1,
+        unitPrice: 549,
+        totalPrice: 549,
+        originalPrice: 727,
+        discountPercentage: 24,
+        badge: 'ÉCONOMISEZ 178 MAD',
+        shipping: 'Livraison Express Gratuite 24h',
+        bonus: 'Économisez 178 MAD sur l’ensemble',
+      },
+    ],
+  },
 ];
 
 export const TESTIMONIALS: Testimonial[] = [

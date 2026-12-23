@@ -38,7 +38,7 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
   const categories = [
     { id: 'all', label: 'Tous les produits', count: products.length },
-    { id: 'pack', label: 'Packs & Coffrets', matchIds: ['pack-complet-oryven'] },
+    { id: 'pack', label: 'Packs & Coffrets', matchIds: ['pack-complet-oryven', 'pack-tote-bandeaux-oryven'] },
     { id: 'sac', label: 'Sacs & Rangement', matchIds: ['oryven-tote-bag'] },
     { id: 'visiere', label: 'Visières & Casquettes', matchIds: ['oryven-visor'] },
     { id: 'bandeau', label: 'Bandeaux & Cheveux', matchIds: ['oryven-yoga-headband'] },
