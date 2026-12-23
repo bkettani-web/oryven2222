@@ -129,7 +129,7 @@ export const PRODUCTS: Product[] = [
           'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/bbyapbwquohxaokxpysv_jmqzsa.webp',
       },
       {
-        name: 'Lavande',
+        name: 'Blanc',
         code: '#C8C2E6',
         image:
           'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/etndrdmao8yzwvzbwcch_dda6mr.webp',

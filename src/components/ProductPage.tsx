@@ -258,7 +258,7 @@ const HEADBAND_VARIANTS: PackItemVariant[] = [
     image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/bbyapbwquohxaokxpysv_jmqzsa.webp',
   },
   {
-    name: 'Lavande',
+    name: 'Blanc',
     code: '#C8C2E6',
     image: 'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/etndrdmao8yzwvzbwcch_dda6mr.webp',
   },
@@ -452,7 +452,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
           0: {
             tote: 'Toile Écru Naturelle',
             visor: 'Noir',
-            headband1: 'Lavande',
+            headband1: 'Blanc',
             headband2: 'Bleu',
           },
           1: {
@@ -498,7 +498,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         list.push(
           `${prefix}Sac : Toile Écru Naturelle`,
           `${prefix}Visière : ${p?.visor || 'Noir'}`,
-          `${prefix}1er Bandeau : ${p?.headband1 || 'Lavande'}`,
+          `${prefix}1er Bandeau : ${p?.headband1 || 'Blanc'}`,
           `${prefix}2ème Bandeau : ${p?.headband2 || 'Bleu'}`
         );
       }
@@ -543,7 +543,7 @@ export const ProductPage: React.FC<ProductPageProps> = ({
         0: {
           tote: 'Toile Écru Naturelle',
           visor: 'Noir',
-          headband1: 'Lavande',
+          headband1: 'Blanc',
           headband2: 'Bleu',
         },
         1: {

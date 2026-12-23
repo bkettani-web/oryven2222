@@ -27,7 +27,7 @@ const PADEL_COURT_THUMBNAILS: Record<string, string> = {
 // Variantes couleur prises sur le sol de padel
 const PADEL_VARIANT_IMAGES: Record<string, Record<string, string>> = {
   'oryven-yoga-headband': {
-    'Lavande':
+    'Blanc':
       'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/etndrdmao8yzwvzbwcch_dda6mr.webp',
     'Bleu':
       'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/jwmbcpxtiqanr9uiklxa_ssrh4p.webp',
