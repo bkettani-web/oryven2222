@@ -538,9 +538,9 @@ export const PRODUCTS: Product[] = [
     reviewCount: 54,
     badge: 'Pack Trio -27%',
     image:
-      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798052368/Tote_camouflage_et_deux_bandeaux_uhgear.png',
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798060463/Sac_cabas_avec_bandeaux_bordeaux_et_noir_efdukx.webp',
     gallery: [
-      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798052368/Tote_camouflage_et_deux_bandeaux_uhgear.png',
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798060463/Sac_cabas_avec_bandeaux_bordeaux_et_noir_efdukx.webp',
       'https://res.cloudinary.com/diptsoc4h/image/upload/v1794743656/Tote_bag_Oryven_%C3%A0_motif_camouflage_pos%C3%A9_sur_un_parquet_%C3%A0_c%C3%B4t%C3%A9_de_mocassins_z1x97d.webp',
       'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050459/Bandeau_bordeaux_sur_gazon_de_padel_fqxqut.webp',
       'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050483/Bandeau_bleu_royal_sur_tapis_de_padel_pnifhg.webp',

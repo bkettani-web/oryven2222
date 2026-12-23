@@ -39,6 +39,10 @@ const PADEL_VARIANT_IMAGES: Record<string, Record<string, string>> = {
       'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/auitayygzmelcd9fdjbl_emckuz.webp',
     'Beige':
       'https://res.cloudinary.com/diptsoc4h/image/upload/v1789910363/lzwshgcbf1e7ntlzynue_ghlm7z.webp',
+    'Bordeaux':
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050459/Bandeau_bordeaux_sur_gazon_de_padel_fqxqut.webp',
+    'Bleu Roi':
+      'https://res.cloudinary.com/diptsoc4h/image/upload/v1798050483/Bandeau_bleu_royal_sur_tapis_de_padel_pnifhg.webp',
   },
   'oryven-visor': {
     'Bleu':
@@ -98,9 +102,9 @@ export const EssentialsSection: React.FC<EssentialsSectionProps> = ({
                 'oryven-tote-bag',
                 'oryven-yoga-headband',
                 'oryven-visor',
-                'oryven-hoodie-oversize',
-                'oryven-non-slip-grip-socks',
                 'pack-tote-bandeaux-oryven',
+                'oryven-non-slip-grip-socks',
+                'oryven-hoodie-oversize',
               ];
               const idxA = order.indexOf(a.id);
               const idxB = order.indexOf(b.id);
@@ -116,7 +120,8 @@ export const EssentialsSection: React.FC<EssentialsSectionProps> = ({
 
             // Image sur sol terrain de padel avec adaptation dynamique au changement de couleur
             const padelVariantImg = activeColor && PADEL_VARIANT_IMAGES[product.id]?.[activeColor.name];
-            const currentThumbnail = padelVariantImg || PADEL_COURT_THUMBNAILS[product.id] || product.image;
+            const currentThumbnail =
+              padelVariantImg || activeColor?.image || PADEL_COURT_THUMBNAILS[product.id] || product.image;
 
             return (
               <div
