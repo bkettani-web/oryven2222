@@ -42,10 +42,21 @@ export function setAppsScriptUrl(url: string): void {
  * - Visière
  * - Tote Bag
  * - Chaussettes
+ * - Hoodie
+ * - Pack Trio
  * - Pack 4 Produits
  */
 export function getProductSheetName(productIdOrName: string): string {
   const norm = (productIdOrName || '').toLowerCase();
+  if (
+    norm.includes('trio') ||
+    norm.includes('pack-tote-bandeaux') ||
+    norm.includes('tote-bandeaux') ||
+    norm.includes('tote bag + 2 bandeaux') ||
+    norm.includes('1 sac + 2 bandeaux')
+  ) {
+    return 'Pack Trio';
+  }
   if (norm.includes('pack') || norm.includes('4')) return 'Pack 4 Produits';
   if (norm.includes('headband') || norm.includes('bandeau')) return 'Bandeau';
   if (norm.includes('visor') || norm.includes('visiere') || norm.includes('visière')) return 'Visière';
@@ -339,11 +350,19 @@ export function getTestOrdersForAllSheets(): GoogleSheetOrderPayload[] {
       total: 299,
     },
     {
+      sheetName: 'Pack Trio',
+      productName: 'Pack Trio Oryven (1 Tote Bag + 2 Bandeaux)',
+      offerTitle: 'Pack Trio (1 Tote Bag + 2 Bandeaux)',
+      quantity: 1,
+      variants: 'Sac : Camouflage Signature, 1er Bandeau : Bordeaux, 2ème Bandeau : Bleu Roi',
+      total: 530,
+    },
+    {
       sheetName: 'Pack 4 Produits',
       productName: 'Pack Complet Oryven (4 Produits)',
       offerTitle: 'Pack Solo Essentiels',
       quantity: 4,
-      variants: 'Visière: Noir, Sac: Écru, 1er Bandeau: Bleu, 2ème Bandeau: Lavande',
+      variants: 'Visière: Noir, Sac: Écru, 1er Bandeau: Bleu, 2ème Bandeau: Blanc',
       total: 590,
     },
   ];

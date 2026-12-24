@@ -39,7 +39,8 @@ export const APPS_SCRIPT_CODE_TEMPLATE = `/**
  *   3. Tote Bag
  *   4. Chaussettes
  *   5. Hoodie
- *   6. Pack 4 Produits
+ *   6. Pack Trio
+ *   7. Pack 4 Produits
  * ==============================================================================
  */
 
@@ -49,7 +50,7 @@ var NOTIFICATION_EMAIL = "Berradamohamed10@gmail.com";
 // Nom de la feuille d'export pour la plateforme de livraison
 var DELIVERY_EXPORT_SHEET = "Export Livraison";
 
-var PRODUCT_SHEETS = ["Bandeau", "Visière", "Tote Bag", "Chaussettes", "Hoodie", "Pack 4 Produits"];
+var PRODUCT_SHEETS = ["Bandeau", "Visière", "Tote Bag", "Chaussettes", "Hoodie", "Pack Trio", "Pack 4 Produits"];
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -514,7 +515,7 @@ function ensureAllSheetsAndDashboard(ss) {
     dash = ss.insertSheet("Tableau de bord", 0);
     buildDashboardSheet(dash);
   } else {
-    // Reconstruire automatiquement le Tableau de bord si de nouveaux produits (ex: Hoodie) ont été ajoutés
+    // Reconstruire automatiquement le Tableau de bord si de nouveaux produits (ex: Hoodie, Pack Trio) ont été ajoutés
     var expectedLastProdRow = 22 + PRODUCT_SHEETS.length - 1;
     var lastProdLabel = ("" + dash.getRange("A" + expectedLastProdRow).getValue()).trim();
     if (lastProdLabel !== PRODUCT_SHEETS[PRODUCT_SHEETS.length - 1]) {
@@ -1207,7 +1208,7 @@ function onOpen() {
     .addItem("📊 Actualiser le Tableau de bord & Revenus (MAD)", "menuRebuildDashboard")
     .addItem("🚚 Synchroniser la feuille Export Livraison", "menuSyncDelivery")
     .addItem("📧 Tester l'envoi d'email de notification", "testerEnvoiEmailNotification")
-    .addItem("🧪 Envoyer les 6 commandes tests pour initialiser", "testerCreationFeuilles")
+    .addItem("🧪 Envoyer les 7 commandes tests pour initialiser", "testerCreationFeuilles")
     .addToUi();
 }
 
@@ -1219,7 +1220,7 @@ function menuRebuildDashboard() {
     buildDashboardSheet(dash);
   }
   updateDashboardLive(ss);
-  SpreadsheetApp.getUi().alert("✅ Feuille Hoodie, Tableau de bord & Revenus actualisés avec succès !");
+  SpreadsheetApp.getUi().alert("✅ Nouvelles feuilles (dont Pack Trio), Tableau de bord & Revenus actualisés avec succès ! Vos commandes existantes sont conservées.");
 }
 
 function menuSyncDelivery() {
@@ -1235,6 +1236,7 @@ function determineSheetName(order) {
     return order.sheetName.trim();
   }
   var str = ((order.productDetails || "") + " " + (order.productName || "") + " " + (order.productId || "")).toLowerCase();
+  if (str.indexOf("trio") !== -1 || str.indexOf("pack-tote-bandeaux") !== -1 || str.indexOf("tote-bandeaux") !== -1 || str.indexOf("tote bag + 2 bandeaux") !== -1 || str.indexOf("1 sac + 2 bandeaux") !== -1) return "Pack Trio";
   if (str.indexOf("pack") !== -1 || str.indexOf("4 produits") !== -1) return "Pack 4 Produits";
   if (str.indexOf("headband") !== -1 || str.indexOf("bandeau") !== -1) return "Bandeau";
   if (str.indexOf("visor") !== -1 || str.indexOf("visiere") !== -1 || str.indexOf("visière") !== -1) return "Visière";
@@ -1567,9 +1569,25 @@ function testerCreationFeuilles() {
           deliveryStatus: "En attente"
         },
         {
+          date: todayStr,
+          sheetName: "Pack Trio",
+          orderId: "TEST-006",
+          fullName: "Nadia Idrissi (Test)",
+          phone: "0667889900",
+          city: "Rabat",
+          address: "Hay Riad",
+          productName: "Pack Trio Oryven (1 Tote Bag + 2 Bandeaux)",
+          offerTitle: "Pack Trio (1 Tote Bag + 2 Bandeaux)",
+          quantity: 1,
+          variants: "Sac : Camouflage Signature, 1er Bandeau : Bordeaux, 2ème Bandeau : Bleu Roi",
+          totalAmount: 530,
+          orderStatus: "Nouveau",
+          deliveryStatus: "En attente"
+        },
+        {
           date: j2Str,
           sheetName: "Pack 4 Produits",
-          orderId: "TEST-006",
+          orderId: "TEST-007",
           fullName: "Kawtar Fassi (Test)",
           phone: "0665556677",
           city: "Casablanca",
@@ -1577,7 +1595,7 @@ function testerCreationFeuilles() {
           productName: "Pack Complet Oryven (4 Produits)",
           offerTitle: "Pack Solo Essentiels",
           quantity: 4,
-          variants: "Visière: Noir, Sac: Écru, 1er Bandeau: Bleu, 2ème Bandeau: Lavande",
+          variants: "Visière: Noir, Sac: Écru, 1er Bandeau: Bleu, 2ème Bandeau: Blanc",
           totalAmount: 590,
           orderStatus: "Nouveau",
           deliveryStatus: "En attente"
