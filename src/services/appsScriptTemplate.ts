@@ -51,6 +51,15 @@ var NOTIFICATION_EMAIL = "Berradamohamed10@gmail.com";
 var DELIVERY_EXPORT_SHEET = "Export Livraison";
 
 var PRODUCT_SHEETS = ["Bandeau", "Visière", "Tote Bag", "Chaussettes", "Hoodie", "Pack Trio", "Pack 4 Produits"];
+var UNIT_PRODUCT_SHEETS = ["Bandeau", "Visière", "Tote Bag", "Chaussettes", "Hoodie"];
+var PARAMS_SHEET_NAME = "Paramètres & Stock";
+var ADS_SHEET_NAME = "Dépenses Ads";
+
+// Composition des packs en produits unitaires (pour COGS et déduction automatique du stock)
+var PACK_COMPOSITION = {
+  "Pack Trio": { "Tote Bag": 1, "Bandeau": 2 },
+  "Pack 4 Produits": { "Tote Bag": 1, "Visière": 1, "Bandeau": 2 }
+};
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -510,18 +519,408 @@ function ensureAllSheetsAndDashboard(ss) {
     setupDeliverySheetHeaders(delivSheet);
   }
 
+  // S'assurer que l'onglet Paramètres & Stock existe (ne jamais écraser s'il existe déjà)
+  var paramsSheet = ss.getSheetByName(PARAMS_SHEET_NAME);
+  if (!paramsSheet) {
+    paramsSheet = ss.insertSheet(PARAMS_SHEET_NAME);
+    setupParamsSheet(paramsSheet);
+  }
+
+  // S'assurer que l'onglet Dépenses Ads existe (ne jamais écraser s'il existe déjà)
+  var adsSheet = ss.getSheetByName(ADS_SHEET_NAME);
+  if (!adsSheet) {
+    adsSheet = ss.insertSheet(ADS_SHEET_NAME);
+    setupAdsSheet(adsSheet, ss.getSpreadsheetTimeZone() || "GMT+1");
+  }
+
   var dash = ss.getSheetByName("Tableau de bord");
   if (!dash) {
     dash = ss.insertSheet("Tableau de bord", 0);
     buildDashboardSheet(dash);
   } else {
-    // Reconstruire automatiquement le Tableau de bord si de nouveaux produits (ex: Hoodie, Pack Trio) ont été ajoutés
+    // Reconstruire automatiquement le Tableau de bord si ancien format (sans Bénéfice Net ni Stock)
     var expectedLastProdRow = 22 + PRODUCT_SHEETS.length - 1;
     var lastProdLabel = ("" + dash.getRange("A" + expectedLastProdRow).getValue()).trim();
-    if (lastProdLabel !== PRODUCT_SHEETS[PRODUCT_SHEETS.length - 1]) {
+    var qHeadRow = expectedLastProdRow + 4;
+    var profitHeaderLabel = ("" + dash.getRange("J" + qHeadRow).getValue()).trim();
+    if (lastProdLabel !== PRODUCT_SHEETS[PRODUCT_SHEETS.length - 1] || profitHeaderLabel.indexOf("Bénéfice Net") === -1) {
       buildDashboardSheet(dash);
     }
   }
+}
+
+/**
+ * Normalise un nom de ville (minuscules, sans accents ni espaces superflus)
+ */
+function normalizeCityName(name) {
+  if (!name) return "";
+  var s = ("" + name).toLowerCase().trim();
+  s = s.replace(/[àâäá]/g, "a")
+       .replace(/[éèêë]/g, "e")
+       .replace(/[îïí]/g, "i")
+       .replace(/[ôöó]/g, "o")
+       .replace(/[ùûüú]/g, "u")
+       .replace(/[ç]/g, "c")
+       .replace(/['’-]/g, " ")
+       .replace(/\\s+/g, " ");
+  return s;
+}
+
+/**
+ * Crée l'onglet "Paramètres & Stock" modifiable par l'utilisateur (coûts gros, stock initial, tarifs villes)
+ */
+function setupParamsSheet(sheet) {
+  sheet.clear();
+  sheet.setTabColor("#0D47A1");
+
+  // En-tête principal
+  sheet.getRange("A1:D1").merge().setValue("⚙️ PARAMÈTRES FINANCIERS, COÛTS PRODUITS & STOCK INITIAL (MODIFIABLE)");
+  sheet.getRange("A1:D1")
+    .setBackground("#1E3A8A")
+    .setFontColor("#FFFFFF")
+    .setFontFamily("Arial")
+    .setFontSize(11)
+    .setFontWeight("bold")
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle");
+  sheet.setRowHeight(1, 34);
+
+  sheet.getRange("A2:D2").merge().setValue("💡 Modifiez uniquement les cellules jaunes : le Tableau de bord se recalcule automatiquement.");
+  sheet.getRange("A2:D2")
+    .setBackground("#EEF2FF")
+    .setFontColor("#1E3A8A")
+    .setFontSize(9.5)
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle");
+  sheet.setRowHeight(2, 24);
+
+  // SECTION A : COÛTS EN GROS & STOCK INITIAL (Lignes 4 à 9)
+  sheet.getRange("A4:D4").merge().setValue("📦 A. COÛTS D'ACHAT EN GROS & STOCK INITIAL (PAR PRODUIT UNITAIRE)");
+  styleSectionTitle(sheet.getRange("A4:D4"));
+
+  sheet.getRange("A5:D5").setValues([["Produit", "Coût d'achat unitaire (MAD)", "Stock Initial (unités)", "Seuil Alerte Stock"]]);
+  styleTableHeader(sheet.getRange("A5:D5"));
+
+  var defaultProducts = [
+    ["Bandeau", 0, 0, 10],
+    ["Visière", 0, 0, 10],
+    ["Tote Bag", 0, 0, 10],
+    ["Chaussettes", 0, 0, 10],
+    ["Hoodie", 0, 0, 5]
+  ];
+  sheet.getRange(6, 1, defaultProducts.length, 4).setValues(defaultProducts);
+  sheet.getRange(6, 1, defaultProducts.length, 1).setFontWeight("bold").setBackground("#F9FAFB");
+  sheet.getRange(6, 2, defaultProducts.length, 3)
+    .setBackground("#FFF9C4")
+    .setFontColor("#0D47A1")
+    .setFontWeight("bold")
+    .setHorizontalAlignment("center")
+    .setNumberFormat("#,##0.##");
+
+  // SECTION B : FRAIS DE LIVRAISON, RETOUR & EMBALLAGE (Lignes 12 à 18)
+  sheet.getRange("A12:D12").merge().setValue("🚚 B. FRAIS DE LIVRAISON, RETOUR & EMBALLAGE (MAD)");
+  styleSectionTitle(sheet.getRange("A12:D12"));
+
+  sheet.getRange("A13:C13").setValues([["Paramètre", "Montant (MAD)", "Description"]]);
+  sheet.getRange("C13:D13").merge();
+  styleTableHeader(sheet.getRange("A13:D13"));
+
+  var shippingRows = [
+    ["Tarif Casablanca (MAD)", 18, "Livraison Casablanca & périphérie proche"],
+    ["Tarif Grandes Villes (MAD)", 35, "Grandes villes du Maroc (Rabat, Marrakech, Tanger, Fès...)"],
+    ["Tarif Villes Éloignées (MAD)", 45, "Villes du Sud et zones éloignées"],
+    ["Frais Retour (MAD)", 0, "Colis refusé / retour (0 MAD = retour gratuit)"],
+    ["Coût Emballage / Colis livré (MAD)", 0, "Sac / boîte / étiquette par commande livrée"]
+  ];
+  for (var sr = 0; sr < shippingRows.length; sr++) {
+    var rowNum = 14 + sr;
+    sheet.getRange("A" + rowNum).setValue(shippingRows[sr][0]).setFontWeight("bold").setBackground("#F9FAFB");
+    sheet.getRange("B" + rowNum)
+      .setValue(shippingRows[sr][1])
+      .setBackground("#FFF9C4")
+      .setFontColor("#0D47A1")
+      .setFontWeight("bold")
+      .setHorizontalAlignment("center")
+      .setNumberFormat("#,##0.##");
+    sheet.getRange("C" + rowNum + ":D" + rowNum).merge().setValue(shippingRows[sr][2]).setFontSize(9).setFontColor("#4B5563");
+  }
+
+  // SECTION C : CLASSIFICATION DES VILLES (Colonne F à G)
+  sheet.getRange("F1:G1").merge().setValue("🗺️ C. CLASSIFICATION DES VILLES (MODIFIABLE)");
+  styleSectionTitle(sheet.getRange("F1:G1"));
+
+  sheet.getRange("F2:G2").setValues([["Ville", "Catégorie"]]);
+  styleTableHeader(sheet.getRange("F2:G2"));
+
+  var defaultCities = [
+    ["Casablanca", "Casablanca"],
+    ["Casa", "Casablanca"],
+    ["Bouskoura", "Casablanca"],
+    ["Dar Bouazza", "Casablanca"],
+    ["Nouaceur", "Casablanca"],
+    ["Tamaris", "Casablanca"],
+    ["Mediouna", "Casablanca"],
+    ["Ain Harrouda", "Casablanca"],
+    ["Rabat", "Grande Ville"],
+    ["Salé", "Grande Ville"],
+    ["Témara", "Grande Ville"],
+    ["Skhirat", "Grande Ville"],
+    ["Kénitra", "Grande Ville"],
+    ["Mohammedia", "Grande Ville"],
+    ["Marrakech", "Grande Ville"],
+    ["Tanger", "Grande Ville"],
+    ["Fès", "Grande Ville"],
+    ["Agadir", "Grande Ville"],
+    ["Meknès", "Grande Ville"],
+    ["Tétouan", "Grande Ville"],
+    ["Oujda", "Grande Ville"],
+    ["El Jadida", "Grande Ville"],
+    ["Safi", "Grande Ville"],
+    ["Settat", "Grande Ville"],
+    ["Berrechid", "Grande Ville"],
+    ["Béni Mellal", "Grande Ville"],
+    ["Nador", "Grande Ville"],
+    ["Khouribga", "Grande Ville"],
+    ["Larache", "Grande Ville"],
+    ["Khémisset", "Grande Ville"],
+    ["Inezgane", "Grande Ville"],
+    ["Ait Melloul", "Grande Ville"],
+    ["Taza", "Grande Ville"],
+    ["Essaouira", "Grande Ville"],
+    ["Dakhla", "Ville Éloignée"],
+    ["Laâyoune", "Ville Éloignée"],
+    ["Guelmim", "Ville Éloignée"],
+    ["Ouarzazate", "Ville Éloignée"],
+    ["Errachidia", "Ville Éloignée"],
+    ["Tan-Tan", "Ville Éloignée"],
+    ["Smara", "Ville Éloignée"],
+    ["Boujdour", "Ville Éloignée"],
+    ["Tinghir", "Ville Éloignée"],
+    ["Zagora", "Ville Éloignée"],
+    ["Al Hoceïma", "Ville Éloignée"],
+    ["Taroudant", "Ville Éloignée"],
+    ["Tiznit", "Ville Éloignée"],
+    ["Midelt", "Ville Éloignée"],
+    ["Azilal", "Ville Éloignée"],
+    ["Chefchaouen", "Ville Éloignée"],
+    ["Ouazzane", "Ville Éloignée"],
+    ["Sidi Kacem", "Ville Éloignée"],
+    ["Sidi Slimane", "Ville Éloignée"],
+    ["Youssoufia", "Ville Éloignée"],
+    ["Guercif", "Ville Éloignée"],
+    ["Taourirt", "Ville Éloignée"],
+    ["Berkane", "Ville Éloignée"],
+    ["Sidi Ifni", "Ville Éloignée"],
+    ["Assilah", "Ville Éloignée"],
+    ["Fnideq", "Ville Éloignée"],
+    ["M'diq", "Ville Éloignée"],
+    ["Martil", "Ville Éloignée"],
+    ["Ben Guerir", "Ville Éloignée"],
+    ["Kelaa des Sraghna", "Ville Éloignée"],
+    ["Fquih Ben Salah", "Ville Éloignée"],
+    ["Khénifra", "Ville Éloignée"],
+    ["Ifrane", "Ville Éloignée"],
+    ["Azrou", "Ville Éloignée"],
+    ["Bouarfa", "Ville Éloignée"],
+    ["Figuig", "Ville Éloignée"],
+    ["Tata", "Ville Éloignée"]
+  ];
+
+  sheet.getRange(3, 6, defaultCities.length, 2).setValues(defaultCities);
+  sheet.getRange(3, 6, defaultCities.length, 2).setBackground("#FFF9C4").setFontColor("#0D47A1");
+
+  var catRule = SpreadsheetApp.newDataValidation()
+    .requireValueInList(["Casablanca", "Grande Ville", "Ville Éloignée"], true)
+    .setAllowInvalid(false)
+    .build();
+  sheet.getRange("G3:G250").setDataValidation(catRule);
+
+  // Largeurs de colonnes
+  sheet.setColumnWidth(1, 220);
+  sheet.setColumnWidth(2, 180);
+  sheet.setColumnWidth(3, 170);
+  sheet.setColumnWidth(4, 150);
+  sheet.setColumnWidth(5, 30);
+  sheet.setColumnWidth(6, 170);
+  sheet.setColumnWidth(7, 150);
+
+  sheet.getRange("A20:D20").merge().setValue("ℹ️ Note : toute ville non listée ci-contre est comptée par défaut comme « Grande Ville » (35 MAD). Ajoutez-la en colonne F/G pour ajuster son tarif.");
+  sheet.getRange("A20:D20").setFontSize(9).setFontColor("#6B7280").setWrap(true);
+}
+
+/**
+ * Crée l'onglet "Dépenses Ads" pour la saisie manuelle des dépenses publicitaires quotidiennes (en MAD)
+ */
+function setupAdsSheet(sheet, tz) {
+  if (!tz) tz = "GMT+1";
+  sheet.clear();
+  sheet.setTabColor("#E65100");
+
+  sheet.getRange("A1:D1").merge().setValue("📣 DÉPENSES PUBLICITAIRES (ADS) — SAISIE MANUELLE EN MAD");
+  sheet.getRange("A1:D1")
+    .setBackground("#E65100")
+    .setFontColor("#FFFFFF")
+    .setFontFamily("Arial")
+    .setFontSize(11)
+    .setFontWeight("bold")
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle");
+  sheet.setRowHeight(1, 34);
+
+  sheet.getRange("A2:D2").merge().setValue("💡 Saisissez vos dépenses en MAD (format date JJ/MM/AAAA). Plusieurs lignes pour la même date sont automatiquement additionnées.");
+  sheet.getRange("A2:D2")
+    .setBackground("#FFF3E0")
+    .setFontColor("#BF360C")
+    .setFontSize(9.5)
+    .setHorizontalAlignment("center")
+    .setVerticalAlignment("middle");
+  sheet.setRowHeight(2, 24);
+
+  sheet.getRange("A3:D3").setValues([["Date (JJ/MM/AAAA)", "Plateforme / Campagne", "Dépense Ads (MAD)", "Notes"]]);
+  styleTableHeader(sheet.getRange("A3:D3"));
+  sheet.setFrozenRows(3);
+
+  // Pré-remplir les 7 derniers jours avec 0 MAD pour faciliter la saisie immédiate
+  var now = new Date();
+  var prefillRows = [];
+  for (var i = 0; i < 7; i++) {
+    var d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
+    prefillRows.push([Utilities.formatDate(d, tz, "dd/MM/yyyy"), "Meta Ads", 0, ""]);
+  }
+  sheet.getRange(4, 1, prefillRows.length, 4).setValues(prefillRows);
+  sheet.getRange("A4:A1000").setNumberFormat("@").setHorizontalAlignment("center");
+  sheet.getRange("C4:C1000").setNumberFormat("#,##0.##").setHorizontalAlignment("center").setFontWeight("bold");
+  sheet.getRange(4, 3, prefillRows.length, 1).setBackground("#FFF9C4").setFontColor("#0D47A1");
+
+  sheet.setColumnWidth(1, 150);
+  sheet.setColumnWidth(2, 200);
+  sheet.setColumnWidth(3, 160);
+  sheet.setColumnWidth(4, 280);
+}
+
+/**
+ * Lit les paramètres (coûts unitaires, stock initial, seuils, tarifs livraison, villes) depuis "Paramètres & Stock"
+ */
+function readParamsConfig(ss) {
+  var config = {
+    unitCost: { "Bandeau": 0, "Visière": 0, "Tote Bag": 0, "Chaussettes": 0, "Hoodie": 0 },
+    initialStock: { "Bandeau": 0, "Visière": 0, "Tote Bag": 0, "Chaussettes": 0, "Hoodie": 0 },
+    stockThreshold: { "Bandeau": 10, "Visière": 10, "Tote Bag": 10, "Chaussettes": 10, "Hoodie": 5 },
+    shippingCasa: 18,
+    shippingMajor: 35,
+    shippingRemote: 45,
+    returnFee: 0,
+    packagingFee: 0,
+    cityMap: {}
+  };
+
+  var pSheet = ss.getSheetByName(PARAMS_SHEET_NAME);
+  if (!pSheet) return config;
+
+  // Section A : lignes 6 à 10
+  var prodData = pSheet.getRange("A6:D10").getValues();
+  for (var i = 0; i < prodData.length; i++) {
+    var name = ("" + (prodData[i][0] || "")).trim();
+    if (!name) continue;
+    config.unitCost[name] = parseAmount(prodData[i][1]);
+    config.initialStock[name] = Math.max(0, Math.round(parseAmount(prodData[i][2])));
+    config.stockThreshold[name] = Math.max(0, Math.round(parseAmount(prodData[i][3])));
+  }
+
+  // Section B : lignes 14 à 18
+  var shipData = pSheet.getRange("B14:B18").getValues();
+  config.shippingCasa = parseAmount(shipData[0][0]) || 18;
+  config.shippingMajor = parseAmount(shipData[1][0]) || 35;
+  config.shippingRemote = parseAmount(shipData[2][0]) || 45;
+  config.returnFee = Math.max(0, parseAmount(shipData[3][0]));
+  config.packagingFee = Math.max(0, parseAmount(shipData[4][0]));
+
+  // Section C : villes (colonnes F et G à partir de ligne 3)
+  var lastRow = pSheet.getLastRow();
+  if (lastRow >= 3) {
+    var cityRows = pSheet.getRange(3, 6, lastRow - 2, 2).getValues();
+    for (var c = 0; c < cityRows.length; c++) {
+      var cityKey = normalizeCityName(cityRows[c][0]);
+      var cat = ("" + (cityRows[c][1] || "")).trim();
+      if (cityKey && cat) {
+        config.cityMap[cityKey] = cat;
+      }
+    }
+  }
+
+  return config;
+}
+
+/**
+ * Retourne la catégorie & le frais de livraison selon la ville
+ */
+function getShippingInfo(cityRaw, params) {
+  var key = normalizeCityName(cityRaw);
+  var cat = params.cityMap[key];
+  if (!cat) {
+    if (key.indexOf("casa") !== -1) cat = "Casablanca";
+    else cat = "Grande Ville";
+  }
+  var fee = params.shippingMajor;
+  var shortCat = "GV";
+  if (cat === "Casablanca") {
+    fee = params.shippingCasa;
+    shortCat = "Casa";
+  } else if (cat === "Ville Éloignée") {
+    fee = params.shippingRemote;
+    shortCat = "Loin";
+  }
+  return { category: cat, shortLabel: shortCat, fee: fee };
+}
+
+/**
+ * Lit les dépenses Ads par jour (clé "JJ/MM/AAAA") et le total global depuis "Dépenses Ads"
+ */
+function readAdsSpends(ss, tz) {
+  var result = { byDate: {}, total: 0 };
+  var adsSheet = ss.getSheetByName(ADS_SHEET_NAME);
+  if (!adsSheet) return result;
+  var lastRow = adsSheet.getLastRow();
+  if (lastRow < 4) return result;
+
+  var rows = adsSheet.getRange(4, 1, lastRow - 3, 3).getValues();
+  for (var i = 0; i < rows.length; i++) {
+    var dayKey = formatDateAsDayKey(rows[i][0], tz);
+    var amount = parseAmount(rows[i][2]);
+    if (amount <= 0) continue;
+    result.total += amount;
+    if (dayKey) {
+      result.byDate[dayKey] = (result.byDate[dayKey] || 0) + amount;
+    }
+  }
+  return result;
+}
+
+/**
+ * Calcule le nombre de pièces unitaires contenues dans une ligne commande (gère aussi les Packs)
+ */
+function getOrderUnitPieces(sheetName, rawQty, amount) {
+  var qtyNum = parseInt(rawQty, 10);
+  if (isNaN(qtyNum) || qtyNum <= 0) qtyNum = 1;
+  // Sécurité : si une ancienne ligne test de Pack 4 Produits indique qty=4 pour 1 seul pack (<1200 MAD), on compte 1 pack
+  if (sheetName === "Pack 4 Produits" && qtyNum === 4 && amount > 0 && amount <= 1200) {
+    qtyNum = 1;
+  }
+  if (PACK_COMPOSITION[sheetName]) {
+    var res = {};
+    var comp = PACK_COMPOSITION[sheetName];
+    for (var k in comp) {
+      if (comp.hasOwnProperty(k)) {
+        res[k] = comp[k] * qtyNum;
+      }
+    }
+    return { isPack: true, units: res };
+  }
+  var single = {};
+  if (UNIT_PRODUCT_SHEETS.indexOf(sheetName) !== -1) {
+    single[sheetName] = qtyNum;
+  }
+  return { isPack: false, units: single };
 }
 
 /**
@@ -740,19 +1139,24 @@ function buildDashboardSheet(sheet) {
   sheet.getRange("G" + totalPRow).setValue("0.0%").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#F0F0F0");
   sheet.getRange("H" + totalPRow + ":I" + totalPRow).merge().setValue("0 MAD").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#C8E6C9").setFontColor("#1B5E20");
 
-  // 7. TABLEAU 4 : SUIVI QUOTIDIEN & HEBDOMADAIRE (7 DERNIERS JOURS + GAINS EN MAD)
+  // 7. TABLEAU 4 : SUIVI QUOTIDIEN, DÉPENSES & BÉNÉFICE NET (7 DERNIERS JOURS)
   var qStart = totalPRow + 2;
-  sheet.getRange("A" + qStart + ":I" + qStart).merge().setValue("📅 4. SUIVI QUOTIDIEN & REVENUS (7 DERNIERS JOURS)");
-  styleSectionTitle(sheet.getRange("A" + qStart + ":I" + qStart));
+  sheet.getRange("A" + qStart + ":N" + qStart).merge().setValue("📅 4. SUIVI QUOTIDIEN, DÉPENSES & BÉNÉFICE NET (7 DERNIERS JOURS)");
+  styleSectionTitle(sheet.getRange("A" + qStart + ":N" + qStart));
 
   var qHeadRow = qStart + 1;
   sheet.getRange("A" + qHeadRow).setValue("Jour / Date");
   sheet.getRange("B" + qHeadRow).setValue("Créées");
   sheet.getRange("C" + qHeadRow).setValue("Confirmées");
   sheet.getRange("D" + qHeadRow).setValue("Livrées");
-  sheet.getRange("E" + qHeadRow + ":F" + qHeadRow).merge().setValue("CA Livré (MAD)");
-  sheet.getRange("G" + qHeadRow + ":I" + qHeadRow).merge().setValue("Observations / Suivi");
-  styleTableHeader(sheet.getRange("A" + qHeadRow + ":I" + qHeadRow));
+  sheet.getRange("E" + qHeadRow).setValue("Retours");
+  sheet.getRange("F" + qHeadRow).setValue("CA Livré (MAD)");
+  sheet.getRange("G" + qHeadRow).setValue("Coût Produits (MAD)");
+  sheet.getRange("H" + qHeadRow).setValue("Livraison & Emb. (MAD)");
+  sheet.getRange("I" + qHeadRow).setValue("Dépenses Ads (MAD)");
+  sheet.getRange("J" + qHeadRow + ":K" + qHeadRow).merge().setValue("Bénéfice Net (MAD)");
+  sheet.getRange("L" + qHeadRow + ":N" + qHeadRow).merge().setValue("Marge / Détail Livraisons");
+  styleTableHeader(sheet.getRange("A" + qHeadRow + ":N" + qHeadRow));
 
   var daysBack = [
     { label: "Aujourd'hui", offset: 0 },
@@ -776,36 +1180,114 @@ function buildDashboardSheet(sheet) {
     sheet.getRange("B" + dayRow).setValue(0).setHorizontalAlignment("center").setFontWeight("bold");
     sheet.getRange("C" + dayRow).setValue(0).setHorizontalAlignment("center");
     sheet.getRange("D" + dayRow).setValue(0).setHorizontalAlignment("center").setFontWeight("bold");
-    sheet.getRange("E" + dayRow + ":F" + dayRow).merge().setValue("0 MAD").setHorizontalAlignment("center").setFontWeight("bold").setBackground("#E8F5E9").setFontColor("#1B5E20");
-    sheet.getRange("G" + dayRow + ":I" + dayRow).merge().setValue(dayItem.offset === 0 ? "⚡ Commandes reçues ce jour" : "-").setFontSize(9).setFontColor("#555555");
+    sheet.getRange("E" + dayRow).setValue(0).setHorizontalAlignment("center").setFontColor("#AD1457");
+    sheet.getRange("F" + dayRow).setValue("0 MAD").setHorizontalAlignment("center").setFontWeight("bold").setBackground("#F1F8E9").setFontColor("#1B5E20");
+    sheet.getRange("G" + dayRow).setValue("0 MAD").setHorizontalAlignment("center").setFontColor("#374151");
+    sheet.getRange("H" + dayRow).setValue("0 MAD").setHorizontalAlignment("center").setFontColor("#374151");
+    sheet.getRange("I" + dayRow).setValue("0 MAD").setHorizontalAlignment("center").setFontColor("#BF360C");
+    sheet.getRange("J" + dayRow + ":K" + dayRow).merge().setValue("0 MAD").setHorizontalAlignment("center").setFontWeight("bold").setBackground("#E8F5E9").setFontColor("#1B5E20");
+    sheet.getRange("L" + dayRow + ":N" + dayRow).merge().setValue("-").setFontSize(9).setFontColor("#555555");
     sheet.setRowHeight(dayRow, 24);
   }
 
   // Ligne Total 7 derniers jours (Semaine)
   var weekTotalRow = qHeadRow + 1 + daysBack.length;
-  sheet.getRange("A" + weekTotalRow).setValue("TOTAL SEMAINE (7 JOURS)").setFontWeight("bold").setBackground("#FFF3E0").setFontColor("#E65100");
+  sheet.getRange("A" + weekTotalRow).setValue("TOTAL SEMAINE (7J)").setFontWeight("bold").setBackground("#FFF3E0").setFontColor("#E65100");
   sheet.getRange("B" + weekTotalRow).setValue(0).setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFF3E0");
   sheet.getRange("C" + weekTotalRow).setValue(0).setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFF3E0");
   sheet.getRange("D" + weekTotalRow).setValue(0).setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFF3E0");
-  sheet.getRange("E" + weekTotalRow + ":F" + weekTotalRow).merge().setValue("0 MAD").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFE0B2").setFontColor("#B71C1C").setFontSize(11);
-  sheet.getRange("G" + weekTotalRow + ":I" + weekTotalRow).merge().setValue("Chiffre d'affaires encaissé sur les 7 derniers jours").setFontSize(9).setFontWeight("bold").setFontColor("#E65100").setBackground("#FFF3E0");
+  sheet.getRange("E" + weekTotalRow).setValue(0).setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFF3E0").setFontColor("#AD1457");
+  sheet.getRange("F" + weekTotalRow).setValue("0 MAD").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFE0B2").setFontColor("#1B5E20");
+  sheet.getRange("G" + weekTotalRow).setValue("0 MAD").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFF3E0");
+  sheet.getRange("H" + weekTotalRow).setValue("0 MAD").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFF3E0");
+  sheet.getRange("I" + weekTotalRow).setValue("0 MAD").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFF3E0").setFontColor("#BF360C");
+  sheet.getRange("J" + weekTotalRow + ":K" + weekTotalRow).merge().setValue("0 MAD").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#FFE0B2").setFontColor("#1B5E20").setFontSize(11);
+  sheet.getRange("L" + weekTotalRow + ":N" + weekTotalRow).merge().setValue("Bénéfice net sur les 7 derniers jours").setFontSize(9).setFontWeight("bold").setFontColor("#E65100").setBackground("#FFF3E0");
   sheet.setRowHeight(weekTotalRow, 28);
 
+  // 8. TABLEAU 5 : SUIVI DU STOCK & RETOURS (AVEC DÉDUCTION AUTO DES PACKS)
+  var stockStart = weekTotalRow + 2;
+  sheet.getRange("A" + stockStart + ":N" + stockStart).merge().setValue("📦 5. SUIVI DU STOCK & RETOURS (DÉDUCTION AUTO DES PACKS • RETOURS RÉINTÉGRÉS)");
+  styleSectionTitle(sheet.getRange("A" + stockStart + ":N" + stockStart));
+
+  var stockHeadRow = stockStart + 1;
+  sheet.getRange("A" + stockHeadRow).setValue("Produit");
+  sheet.getRange("B" + stockHeadRow).setValue("Stock Initial");
+  sheet.getRange("C" + stockHeadRow).setValue("Livré (Unitaire)");
+  sheet.getRange("D" + stockHeadRow).setValue("Déduit Packs");
+  sheet.getRange("E" + stockHeadRow).setValue("Total Sorties");
+  sheet.getRange("F" + stockHeadRow).setValue("En Cours");
+  sheet.getRange("G" + stockHeadRow).setValue("Retours (+Stock)");
+  sheet.getRange("H" + stockHeadRow).setValue("Stock Dispo");
+  sheet.getRange("I" + stockHeadRow).setValue("Valeur Stock");
+  sheet.getRange("J" + stockHeadRow).setValue("Taux Retour");
+  sheet.getRange("K" + stockHeadRow + ":N" + stockHeadRow).merge().setValue("Statut Stock");
+  styleTableHeader(sheet.getRange("A" + stockHeadRow + ":N" + stockHeadRow));
+
+  for (var u = 0; u < UNIT_PRODUCT_SHEETS.length; u++) {
+    var sRow = stockHeadRow + 1 + u;
+    sheet.getRange("A" + sRow).setValue(UNIT_PRODUCT_SHEETS[u]).setFontWeight("bold");
+    sheet.getRange("B" + sRow + ":G" + sRow).setValue(0).setHorizontalAlignment("center");
+    sheet.getRange("G" + sRow).setFontColor("#AD1457");
+    sheet.getRange("H" + sRow).setValue(0).setHorizontalAlignment("center").setFontWeight("bold").setBackground("#E8F5E9").setFontColor("#1B5E20");
+    sheet.getRange("I" + sRow).setValue("0 MAD").setHorizontalAlignment("center").setFontWeight("bold");
+    sheet.getRange("J" + sRow).setValue("0.0%").setHorizontalAlignment("center");
+    sheet.getRange("K" + sRow + ":N" + sRow).merge().setValue("-").setHorizontalAlignment("center").setFontWeight("bold").setFontSize(9.5);
+    sheet.setRowHeight(sRow, 25);
+  }
+
+  var stockTotalRow = stockHeadRow + 1 + UNIT_PRODUCT_SHEETS.length;
+  sheet.getRange("A" + stockTotalRow).setValue("TOTAL UNITÉS").setFontWeight("bold").setBackground("#F0F0F0");
+  sheet.getRange("B" + stockTotalRow + ":H" + stockTotalRow).setValue(0).setFontWeight("bold").setHorizontalAlignment("center").setBackground("#F0F0F0");
+  sheet.getRange("I" + stockTotalRow).setValue("0 MAD").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#C8E6C9").setFontColor("#1B5E20");
+  sheet.getRange("J" + stockTotalRow).setValue("0.0%").setFontWeight("bold").setHorizontalAlignment("center").setBackground("#F0F0F0");
+  sheet.getRange("K" + stockTotalRow + ":N" + stockTotalRow).merge().setValue("Configurez stocks & coûts dans « Paramètres & Stock »").setHorizontalAlignment("center").setFontSize(9).setFontColor("#4B5563").setBackground("#F0F0F0");
+  sheet.setRowHeight(stockTotalRow, 26);
+
+  // 9. TABLEAU 6 : BILAN RENTABILITÉ GLOBAL (TOUTES COMMANDES)
+  var bilanStart = stockTotalRow + 2;
+  sheet.getRange("A" + bilanStart + ":I" + bilanStart).merge().setValue("💰 6. BILAN RENTABILITÉ GLOBAL (TOUTES COMMANDES LIVRÉES)");
+  styleSectionTitle(sheet.getRange("A" + bilanStart + ":I" + bilanStart));
+
+  var bilanHeadRow = bilanStart + 1;
+  sheet.getRange("A" + bilanHeadRow + ":C" + bilanHeadRow).merge().setValue("Indicateur Financier");
+  sheet.getRange("D" + bilanHeadRow + ":E" + bilanHeadRow).merge().setValue("Montant (MAD)");
+  sheet.getRange("F" + bilanHeadRow + ":I" + bilanHeadRow).merge().setValue("Détail");
+  styleTableHeader(sheet.getRange("A" + bilanHeadRow + ":I" + bilanHeadRow));
+
+  var bilanLabels = [
+    ["(+) CA Total Livré", "0 MAD", "Somme des commandes en statut Livré", "#E8F5E9", "#1B5E20"],
+    ["(-) Coût Produits Livrés (COGS)", "0 MAD", "Calculé depuis « Paramètres & Stock » (Packs déduits)", "#F9FAFB", "#374151"],
+    ["(-) Frais Livraison & Emballage", "0 MAD", "Casablanca 18 / Grandes villes 35 / Éloignées 45 MAD", "#F9FAFB", "#374151"],
+    ["(-) Frais Retours", "0 MAD", "0 MAD si retours gratuits", "#F9FAFB", "#374151"],
+    ["(-) Total Dépenses Ads", "0 MAD", "Toutes les lignes de l'onglet « Dépenses Ads »", "#FFF3E0", "#BF360C"],
+    ["(=) BÉNÉFICE NET GLOBAL", "0 MAD", "Marge nette : 0.0%", "#C8E6C9", "#1B5E20"]
+  ];
+
+  for (var bl = 0; bl < bilanLabels.length; bl++) {
+    var bRow = bilanHeadRow + 1 + bl;
+    var isFinal = (bl === bilanLabels.length - 1);
+    sheet.getRange("A" + bRow + ":C" + bRow).merge().setValue(bilanLabels[bl][0]).setFontWeight("bold").setBackground(bilanLabels[bl][3]).setFontColor(bilanLabels[bl][4]);
+    sheet.getRange("D" + bRow + ":E" + bRow).merge().setValue(bilanLabels[bl][1]).setHorizontalAlignment("center").setFontWeight("bold").setFontSize(isFinal ? 12 : 10).setBackground(bilanLabels[bl][3]).setFontColor(bilanLabels[bl][4]);
+    sheet.getRange("F" + bRow + ":I" + bRow).merge().setValue(bilanLabels[bl][2]).setFontSize(9).setFontColor("#4B5563").setBackground(isFinal ? bilanLabels[bl][3] : "#FFFFFF");
+    sheet.setRowHeight(bRow, isFinal ? 30 : 25);
+  }
+
   // Ajustement des largeurs de colonnes pour le Dashboard
-  sheet.setColumnWidth(1, 170); // A
-  sheet.setColumnWidth(2, 90);  // B
-  sheet.setColumnWidth(3, 100); // C
-  sheet.setColumnWidth(4, 90);  // D
-  sheet.setColumnWidth(5, 80);  // E
-  sheet.setColumnWidth(6, 80);  // F
-  sheet.setColumnWidth(7, 120); // G
-  sheet.setColumnWidth(8, 90);  // H
-  sheet.setColumnWidth(9, 100); // I
-  sheet.setColumnWidth(10, 110);
-  sheet.setColumnWidth(11, 110);
-  sheet.setColumnWidth(12, 130);
-  sheet.setColumnWidth(13, 130);
-  sheet.setColumnWidth(14, 130);
+  sheet.setColumnWidth(1, 185); // A
+  sheet.setColumnWidth(2, 95);  // B
+  sheet.setColumnWidth(3, 105); // C
+  sheet.setColumnWidth(4, 95);  // D
+  sheet.setColumnWidth(5, 90);  // E
+  sheet.setColumnWidth(6, 115); // F
+  sheet.setColumnWidth(7, 130); // G
+  sheet.setColumnWidth(8, 125); // H
+  sheet.setColumnWidth(9, 120); // I
+  sheet.setColumnWidth(10, 105); // J
+  sheet.setColumnWidth(11, 105); // K
+  sheet.setColumnWidth(12, 130); // L
+  sheet.setColumnWidth(13, 130); // M
+  sheet.setColumnWidth(14, 130); // N
 
   // Remplir immédiatement avec les vraies données
   updateDashboardLive(sheet.getParent());
@@ -820,15 +1302,35 @@ function updateDashboardLive(ss) {
   if (!dash) return;
 
   var tz = ss.getSpreadsheetTimeZone() || "GMT+1";
+  var params = readParamsConfig(ss);
+  var ads = readAdsSpends(ss, tz);
+
   var totalOrders = 0;
   var orderStatusCounts = { "Nouveau": 0, "Confirmé": 0, "Injoignable": 0, "Annulé": 0 };
   var deliveryStatusCounts = { "En attente": 0, "En préparation": 0, "Expédié": 0, "Livré": 0, "Retour": 0 };
   var productStats = {};
 
+  // Stock par produit unitaire (avec déduction automatique des Packs Trio & Pack 4 Produits)
+  var stockStats = {};
+  for (var uInit = 0; uInit < UNIT_PRODUCT_SHEETS.length; uInit++) {
+    stockStats[UNIT_PRODUCT_SHEETS[uInit]] = {
+      deliveredUnit: 0,
+      deliveredPack: 0,
+      inProgress: 0,
+      returned: 0
+    };
+  }
+
   var totalDeliveredRevenue = 0;   // CA Livré (encaissé en poche)
   var totalInProgressRevenue = 0;  // CA En cours (Expédié + En préparation)
   var totalConfirmedRevenue = 0;   // CA Confirmé total
   var weeklyDeliveredRevenue = 0;  // CA Livré des 7 derniers jours
+
+  // Coûts globaux pour Bilan Rentabilité
+  var globalCogs = 0;
+  var globalShippingPack = 0;
+  var globalReturnFees = 0;
+  var globalShipCasa = 0, globalShipMajor = 0, globalShipRemote = 0;
 
   // 7 derniers jours glissants au format JJ/MM/AAAA
   var daysBack = [
@@ -844,7 +1346,14 @@ function updateDashboardLive(ss) {
   var dailyCounts = [0, 0, 0, 0, 0, 0, 0];
   var dailyConfirmed = [0, 0, 0, 0, 0, 0, 0];
   var dailyDelivered = [0, 0, 0, 0, 0, 0, 0];
+  var dailyReturns = [0, 0, 0, 0, 0, 0, 0];
   var dailyRevenue = [0, 0, 0, 0, 0, 0, 0];
+  var dailyCogs = [0, 0, 0, 0, 0, 0, 0];
+  var dailyShipping = [0, 0, 0, 0, 0, 0, 0];
+  var dailyReturnFees = [0, 0, 0, 0, 0, 0, 0];
+  var dailyCasa = [0, 0, 0, 0, 0, 0, 0];
+  var dailyMajor = [0, 0, 0, 0, 0, 0, 0];
+  var dailyRemote = [0, 0, 0, 0, 0, 0, 0];
   var dailyDates = [];
   var now = new Date();
 
@@ -880,12 +1389,22 @@ function updateDashboardLive(ss) {
       totalOrders++;
       productStats[shName].total++;
 
-      // Normalisation de la date de commande (compatible Date natif Sheets & texte)
       var orderDateKey = formatDateAsDayKey(row[0], tz);
+      var cityVal = "" + (row[4] || "");
+      var qtyVal = row[8];
+      var amount = parseAmount(row[10]);
 
-      // Prix en DH (Colonne K, index 10)
-      var priceVal = row[10];
-      var amount = parseAmount(priceVal);
+      // Décomposition en pièces unitaires (Packs Trio & Pack 4 Produits inclus)
+      var pieceInfo = getOrderUnitPieces(shName, qtyVal, amount);
+      var orderCogs = 0;
+      for (var uName in pieceInfo.units) {
+        if (pieceInfo.units.hasOwnProperty(uName)) {
+          orderCogs += pieceInfo.units[uName] * (params.unitCost[uName] || 0);
+        }
+      }
+
+      // Frais livraison selon ville
+      var shipInfo = getShippingInfo(cityVal, params);
 
       // Statut commande (Colonne L, index 11)
       var ordSt = ("" + (row[11] || "")).trim();
@@ -910,13 +1429,37 @@ function updateDashboardLive(ss) {
         productStats[shName].delivered++;
         productStats[shName].revenueDelivered += amount;
         totalDeliveredRevenue += amount;
+        globalCogs += orderCogs;
+        globalShippingPack += shipInfo.fee + params.packagingFee;
+        if (shipInfo.shortLabel === "Casa") globalShipCasa++;
+        else if (shipInfo.shortLabel === "Loin") globalShipRemote++;
+        else globalShipMajor++;
+
+        for (var uDel in pieceInfo.units) {
+          if (pieceInfo.units.hasOwnProperty(uDel) && stockStats[uDel]) {
+            if (pieceInfo.isPack) stockStats[uDel].deliveredPack += pieceInfo.units[uDel];
+            else stockStats[uDel].deliveredUnit += pieceInfo.units[uDel];
+          }
+        }
       } else if (delSt === "En préparation" || delSt === "Expédié") {
         totalInProgressRevenue += amount;
+        for (var uPr in pieceInfo.units) {
+          if (pieceInfo.units.hasOwnProperty(uPr) && stockStats[uPr]) {
+            stockStats[uPr].inProgress += pieceInfo.units[uPr];
+          }
+        }
+      } else if (delSt === "Retour") {
+        globalReturnFees += params.returnFee;
+        for (var uRet in pieceInfo.units) {
+          if (pieceInfo.units.hasOwnProperty(uRet) && stockStats[uRet]) {
+            stockStats[uRet].returned += pieceInfo.units[uRet];
+          }
+        }
       } else if (delSt === "En attente") {
         productStats[shName].waiting++;
       }
 
-      // Suivi quotidien par date (comparaison exacte JJ/MM/AAAA)
+      // Suivi quotidien (7 derniers jours)
       if (orderDateKey) {
         for (var dayIdx = 0; dayIdx < 7; dayIdx++) {
           if (orderDateKey === dailyDates[dayIdx]) {
@@ -925,7 +1468,15 @@ function updateDashboardLive(ss) {
             if (delSt === "Livré") {
               dailyDelivered[dayIdx]++;
               dailyRevenue[dayIdx] += amount;
+              dailyCogs[dayIdx] += orderCogs;
+              dailyShipping[dayIdx] += shipInfo.fee + params.packagingFee;
               weeklyDeliveredRevenue += amount;
+              if (shipInfo.shortLabel === "Casa") dailyCasa[dayIdx]++;
+              else if (shipInfo.shortLabel === "Loin") dailyRemote[dayIdx]++;
+              else dailyMajor[dayIdx]++;
+            } else if (delSt === "Retour") {
+              dailyReturns[dayIdx]++;
+              dailyReturnFees[dayIdx] += params.returnFee;
             }
             break;
           }
@@ -981,7 +1532,7 @@ function updateDashboardLive(ss) {
     dash.getRange("I" + rowDelIdx).setValue(delPct);
   }
 
-  // 5. Écriture du Tableau 3 : Performance & CA par produit (Ligne 22 à 27)
+  // 5. Écriture du Tableau 3 : Performance & CA par produit
   var sumTot = 0, sumConf = 0, sumLiv = 0, sumAtt = 0, sumAnn = 0, sumRev = 0;
   for (var pIdx = 0; pIdx < PRODUCT_SHEETS.length; pIdx++) {
     var pRow = 22 + pIdx;
@@ -1024,37 +1575,182 @@ function updateDashboardLive(ss) {
   dash.getRange("G" + totalPRow).setValue(globalRate);
   dash.getRange("H" + totalPRow).setValue(formatMAD(sumRev));
 
-  // 6. Écriture du Tableau 4 : Suivi quotidien (7 derniers jours)
+  // 6. Écriture du Tableau 4 : Suivi quotidien, dépenses & bénéfice net (7 derniers jours)
   var qHeadRow = totalPRow + 3;
-  var sumWeekCreated = 0, sumWeekConf = 0, sumWeekLiv = 0, sumWeekRev = 0;
+  var sumWeekCreated = 0, sumWeekConf = 0, sumWeekLiv = 0, sumWeekRet = 0;
+  var sumWeekRev = 0, sumWeekCogs = 0, sumWeekShip = 0, sumWeekAds = 0, sumWeekNet = 0;
 
   for (var dIdx = 0; dIdx < 7; dIdx++) {
     var dRow = qHeadRow + 1 + dIdx;
     var dayItem = daysBack[dIdx];
     var dateLabel = dailyDates[dIdx];
+    var dayAds = ads.byDate[dateLabel] || 0;
+    var dayShipTotal = dailyShipping[dIdx] + dailyReturnFees[dIdx];
+    var dayNet = dailyRevenue[dIdx] - dailyCogs[dIdx] - dayShipTotal - dayAds;
+    var dayMargin = dailyRevenue[dIdx] > 0 ? ((dayNet / dailyRevenue[dIdx]) * 100).toFixed(0) + "%" : "-";
 
     sumWeekCreated += dailyCounts[dIdx];
     sumWeekConf += dailyConfirmed[dIdx];
     sumWeekLiv += dailyDelivered[dIdx];
+    sumWeekRet += dailyReturns[dIdx];
     sumWeekRev += dailyRevenue[dIdx];
+    sumWeekCogs += dailyCogs[dIdx];
+    sumWeekShip += dayShipTotal;
+    sumWeekAds += dayAds;
+    sumWeekNet += dayNet;
 
-    // Mise à jour automatique de la date dans la colonne A (pour refléter toujours le jour actuel)
     dash.getRange("A" + dRow).setValue(dayItem.label + " (" + dateLabel + ")")
       .setFontWeight(dIdx === 0 ? "bold" : "normal");
     dash.getRange("B" + dRow).setValue(dailyCounts[dIdx]);
     dash.getRange("C" + dRow).setValue(dailyConfirmed[dIdx]);
     dash.getRange("D" + dRow).setValue(dailyDelivered[dIdx]);
-    dash.getRange("E" + dRow).setValue(formatMAD(dailyRevenue[dIdx]));
-    dash.getRange("G" + dRow).setValue(dIdx === 0 ? "⚡ Commandes reçues ce jour" : "-");
+    dash.getRange("E" + dRow).setValue(dailyReturns[dIdx]);
+    dash.getRange("F" + dRow).setValue(formatMAD(dailyRevenue[dIdx]));
+    dash.getRange("G" + dRow).setValue(formatMAD(dailyCogs[dIdx]));
+    dash.getRange("H" + dRow).setValue(formatMAD(dayShipTotal));
+    dash.getRange("I" + dRow).setValue(formatMAD(dayAds));
+
+    dash.getRange("J" + dRow).setValue(formatMAD(dayNet));
+    var netRange = dash.getRange("J" + dRow + ":K" + dRow);
+    if (dayNet < 0) {
+      netRange.setBackground("#FFEBEE").setFontColor("#C62828");
+    } else if (dayNet > 0) {
+      netRange.setBackground("#E8F5E9").setFontColor("#1B5E20");
+    } else {
+      netRange.setBackground("#F3F4F6").setFontColor("#374151");
+    }
+
+    var obsParts = [];
+    if (dailyDelivered[dIdx] > 0) {
+      obsParts.push("Marge " + dayMargin);
+      obsParts.push("Casa:" + dailyCasa[dIdx] + " GV:" + dailyMajor[dIdx] + " Loin:" + dailyRemote[dIdx]);
+    } else if (dayAds > 0) {
+      obsParts.push("Ads saisis, 0 livré");
+    } else if (dIdx === 0) {
+      obsParts.push("⚡ Commandes du jour");
+    }
+    dash.getRange("L" + dRow).setValue(obsParts.length > 0 ? obsParts.join(" • ") : "-");
   }
 
-  // Ligne Total Semaine (Ligne 38)
+  // Ligne Total Semaine
   var weekRow = qHeadRow + 1 + 7;
-  dash.getRange("A" + weekRow).setValue("TOTAL SEMAINE (7 JOURS)");
+  var weekMargin = sumWeekRev > 0 ? ((sumWeekNet / sumWeekRev) * 100).toFixed(1) + "%" : "0.0%";
+  dash.getRange("A" + weekRow).setValue("TOTAL SEMAINE (7J)");
   dash.getRange("B" + weekRow).setValue(sumWeekCreated);
   dash.getRange("C" + weekRow).setValue(sumWeekConf);
   dash.getRange("D" + weekRow).setValue(sumWeekLiv);
-  dash.getRange("E" + weekRow).setValue(formatMAD(sumWeekRev));
+  dash.getRange("E" + weekRow).setValue(sumWeekRet);
+  dash.getRange("F" + weekRow).setValue(formatMAD(sumWeekRev));
+  dash.getRange("G" + weekRow).setValue(formatMAD(sumWeekCogs));
+  dash.getRange("H" + weekRow).setValue(formatMAD(sumWeekShip));
+  dash.getRange("I" + weekRow).setValue(formatMAD(sumWeekAds));
+  dash.getRange("J" + weekRow).setValue(formatMAD(sumWeekNet));
+  var wNetRange = dash.getRange("J" + weekRow + ":K" + weekRow);
+  if (sumWeekNet < 0) wNetRange.setBackground("#FFCDD2").setFontColor("#B71C1C");
+  else wNetRange.setBackground("#C8E6C9").setFontColor("#1B5E20");
+  dash.getRange("L" + weekRow).setValue("Marge nette 7J : " + weekMargin);
+
+  // 7. Écriture du Tableau 5 : Stock & Retours
+  var stockHeadRow = weekRow + 3;
+  var totInit = 0, totUnitOut = 0, totPackOut = 0, totOut = 0, totInProg = 0, totRet = 0, totAvail = 0, totVal = 0;
+
+  for (var uIdx = 0; uIdx < UNIT_PRODUCT_SHEETS.length; uIdx++) {
+    var sRow = stockHeadRow + 1 + uIdx;
+    var uName = UNIT_PRODUCT_SHEETS[uIdx];
+    var st = stockStats[uName];
+    var initQty = params.initialStock[uName] || 0;
+    var thresh = params.stockThreshold[uName] || 0;
+    var unitCostVal = params.unitCost[uName] || 0;
+
+    var outTotal = st.deliveredUnit + st.deliveredPack;
+    var available = initQty - outTotal; // Les retours ne sont pas déduits -> réintégrés automatiquement
+    var stockValue = available > 0 ? available * unitCostVal : 0;
+    var retRate = (outTotal + st.returned) > 0
+      ? ((st.returned / (outTotal + st.returned)) * 100).toFixed(1) + "%"
+      : "0.0%";
+
+    totInit += initQty;
+    totUnitOut += st.deliveredUnit;
+    totPackOut += st.deliveredPack;
+    totOut += outTotal;
+    totInProg += st.inProgress;
+    totRet += st.returned;
+    totAvail += available;
+    totVal += stockValue;
+
+    dash.getRange("B" + sRow).setValue(initQty);
+    dash.getRange("C" + sRow).setValue(st.deliveredUnit);
+    dash.getRange("D" + sRow).setValue(st.deliveredPack);
+    dash.getRange("E" + sRow).setValue(outTotal);
+    dash.getRange("F" + sRow).setValue(st.inProgress);
+    dash.getRange("G" + sRow).setValue(st.returned);
+
+    var availCell = dash.getRange("H" + sRow);
+    availCell.setValue(available);
+    var statusCell = dash.getRange("K" + sRow);
+    var statusRange = dash.getRange("K" + sRow + ":N" + sRow);
+    if (initQty === 0) {
+      availCell.setBackground("#F3F4F6").setFontColor("#4B5563");
+      statusCell.setValue("⚙️ À configurer (Paramètres & Stock)");
+      statusRange.setBackground("#EEF2FF").setFontColor("#1E3A8A");
+    } else if (available <= 0) {
+      availCell.setBackground("#FFEBEE").setFontColor("#C62828");
+      statusCell.setValue("🔴 Rupture de stock");
+      statusRange.setBackground("#FFEBEE").setFontColor("#C62828");
+    } else if (available <= thresh) {
+      availCell.setBackground("#FFF8E1").setFontColor("#E65100");
+      statusCell.setValue("⚠️ Stock faible — réassort");
+      statusRange.setBackground("#FFF8E1").setFontColor("#E65100");
+    } else {
+      availCell.setBackground("#E8F5E9").setFontColor("#1B5E20");
+      statusCell.setValue("✅ Stock OK");
+      statusRange.setBackground("#E8F5E9").setFontColor("#1B5E20");
+    }
+
+    dash.getRange("I" + sRow).setValue(formatMAD(stockValue));
+    dash.getRange("J" + sRow).setValue(retRate);
+  }
+
+  var stockTotalRow = stockHeadRow + 1 + UNIT_PRODUCT_SHEETS.length;
+  var globalRetRate = (totOut + totRet) > 0 ? ((totRet / (totOut + totRet)) * 100).toFixed(1) + "%" : "0.0%";
+  dash.getRange("B" + stockTotalRow).setValue(totInit);
+  dash.getRange("C" + stockTotalRow).setValue(totUnitOut);
+  dash.getRange("D" + stockTotalRow).setValue(totPackOut);
+  dash.getRange("E" + stockTotalRow).setValue(totOut);
+  dash.getRange("F" + stockTotalRow).setValue(totInProg);
+  dash.getRange("G" + stockTotalRow).setValue(totRet);
+  dash.getRange("H" + stockTotalRow).setValue(totAvail);
+  dash.getRange("I" + stockTotalRow).setValue(formatMAD(totVal));
+  dash.getRange("J" + stockTotalRow).setValue(globalRetRate);
+
+  // 8. Écriture du Tableau 6 : Bilan Rentabilité Global
+  var bilanHeadRow = stockTotalRow + 3;
+  var globalNet = totalDeliveredRevenue - globalCogs - globalShippingPack - globalReturnFees - ads.total;
+  var globalMargin = totalDeliveredRevenue > 0 ? ((globalNet / totalDeliveredRevenue) * 100).toFixed(1) + "%" : "0.0%";
+
+  dash.getRange("D" + (bilanHeadRow + 1)).setValue(formatMAD(totalDeliveredRevenue));
+  dash.getRange("F" + (bilanHeadRow + 1)).setValue(deliveredTotal + " commande(s) livrée(s)");
+
+  dash.getRange("D" + (bilanHeadRow + 2)).setValue(formatMAD(globalCogs));
+  dash.getRange("F" + (bilanHeadRow + 2)).setValue("Coûts unitaires & Packs depuis « Paramètres & Stock »");
+
+  dash.getRange("D" + (bilanHeadRow + 3)).setValue(formatMAD(globalShippingPack));
+  dash.getRange("F" + (bilanHeadRow + 3)).setValue("Casa: " + globalShipCasa + " (" + params.shippingCasa + " DH) • GV: " + globalShipMajor + " (" + params.shippingMajor + " DH) • Loin: " + globalShipRemote + " (" + params.shippingRemote + " DH)");
+
+  dash.getRange("D" + (bilanHeadRow + 4)).setValue(formatMAD(globalReturnFees));
+  dash.getRange("F" + (bilanHeadRow + 4)).setValue(returnTotal + " retour(s) × " + params.returnFee + " MAD");
+
+  dash.getRange("D" + (bilanHeadRow + 5)).setValue(formatMAD(ads.total));
+  dash.getRange("F" + (bilanHeadRow + 5)).setValue("Total saisi dans l'onglet « Dépenses Ads »");
+
+  var gNetCell = dash.getRange("D" + (bilanHeadRow + 6));
+  gNetCell.setValue(formatMAD(globalNet));
+  if (globalNet < 0) {
+    dash.getRange("A" + (bilanHeadRow + 6) + ":I" + (bilanHeadRow + 6)).setBackground("#FFCDD2").setFontColor("#B71C1C");
+  } else {
+    dash.getRange("A" + (bilanHeadRow + 6) + ":I" + (bilanHeadRow + 6)).setBackground("#C8E6C9").setFontColor("#1B5E20");
+  }
+  dash.getRange("F" + (bilanHeadRow + 6)).setValue("Marge nette globale : " + globalMargin);
 }
 
 /**
@@ -1140,10 +1836,17 @@ function onEdit(e) {
   try {
     var sheet = e.range.getSheet();
     var sheetName = sheet.getName();
+
+    // Recalcul instantané si modification dans Paramètres & Stock ou Dépenses Ads
+    if (sheetName === PARAMS_SHEET_NAME || sheetName === ADS_SHEET_NAME) {
+      updateDashboardLive(sheet.getParent());
+      return;
+    }
+
     if (PRODUCT_SHEETS.indexOf(sheetName) !== -1) {
       var col = e.range.getColumn();
-      // Si la colonne 1 (Date), 11 (Prix), 12 (Statut commande) ou 13 (Statut livraison) est modifiée
-      if (col === 1 || col === 11 || col === 12 || col === 13) {
+      // Si Date (1), Ville (5), Quantité (9), Prix (11), Statut commande (12) ou Statut livraison (13) est modifié
+      if (col === 1 || col === 5 || col === 9 || col === 11 || col === 12 || col === 13) {
         var row = e.range.getRow();
         if (row >= 2) {
           var val = ("" + e.range.getValue()).trim();
@@ -1171,7 +1874,7 @@ function onEdit(e) {
             }
           }
         }
-        // Mise à jour instantanée du Tableau de bord et du CA en direct
+        // Mise à jour instantanée du Tableau de bord, bénéfices & stock en direct
         updateDashboardLive(sheet.getParent());
       }
     }
@@ -1205,7 +1908,7 @@ function styleTableHeader(range) {
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu("🌸 Oryven")
-    .addItem("📊 Actualiser le Tableau de bord & Revenus (MAD)", "menuRebuildDashboard")
+    .addItem("📊 Actualiser le Tableau de bord, Bénéfices & Stock", "menuRebuildDashboard")
     .addItem("🚚 Synchroniser la feuille Export Livraison", "menuSyncDelivery")
     .addItem("📧 Tester l'envoi d'email de notification", "testerEnvoiEmailNotification")
     .addItem("🧪 Envoyer les 7 commandes tests pour initialiser", "testerCreationFeuilles")
@@ -1220,7 +1923,7 @@ function menuRebuildDashboard() {
     buildDashboardSheet(dash);
   }
   updateDashboardLive(ss);
-  SpreadsheetApp.getUi().alert("✅ Nouvelles feuilles (dont Pack Trio), Tableau de bord & Revenus actualisés avec succès ! Vos commandes existantes sont conservées.");
+  SpreadsheetApp.getUi().alert("✅ Tableau de bord (Bénéfice Net, Ads, Livraison 18/35/45 DH), Stock & Retours actualisés ! Vos commandes, paramètres et dépenses Ads sont conservés.");
 }
 
 function menuSyncDelivery() {
